@@ -47,6 +47,13 @@ import javax.swing.SwingUtilities
 import javax.swing.UIManager
 import kotlin.time.Duration.Companion.milliseconds
 
+private val trayStartupDiagnostic = runCatching {
+    val startupLog = File(System.getProperty("java.io.tmpdir"), "vnmusic-startup.log")
+    startupLog.appendText(
+        "${System.currentTimeMillis()} MainKt loaded; Java ${System.getProperty("java.version")}\n"
+    )
+}
+
 private fun createDefaultMusicTrayImage(size: Int = 64): BufferedImage {
     val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
