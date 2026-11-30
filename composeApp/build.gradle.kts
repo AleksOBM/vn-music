@@ -56,7 +56,7 @@ compose.desktop {
             copyright = "Copyright (c) 2026 Aleks O."
             licenseFile.set(project.file("../LICENSE.md"))
 
-            modules("java.instrument", "jdk.unsupported", "jdk.accessibility")
+            modules("java.instrument", "jdk.unsupported", "jdk.accessibility", "jdk.security.auth")
 
             linux {
                 packageName = "vnmusic"

@@ -182,7 +182,7 @@ internal class StatusNotifierService(
                     }
 
                 override fun Activate(x: Int, y: Int) {
-                    onShow()
+                    SwingUtilities.invokeLater { onShow() }
                 }
 
                 override fun ContextMenu(x: Int, y: Int) {
@@ -190,20 +190,21 @@ internal class StatusNotifierService(
                 }
 
                 override fun SecondaryActivate(x: Int, y: Int) {
-                    onShow()
+                    SwingUtilities.invokeLater { onShow() }
                 }
 
                 override fun Scroll(delta: Int, orientation: String) {
                 }
             }
 
-            dbus.requestBusName(BUS_NAME)
+            val serviceName = "$BUS_NAME-${ProcessHandle.current().pid()}"
+            dbus.requestBusName(serviceName)
             dbus.exportObject(OBJECT_PATH, item)
             dbus.getRemoteObject(
                 "org.kde.StatusNotifierWatcher",
                 "/StatusNotifierWatcher",
                 StatusNotifierWatcher::class.java
-            ).RegisterStatusNotifierItem(BUS_NAME)
+            ).RegisterStatusNotifierItem(serviceName)
             connection = dbus
             true
         } catch (error: Throwable) {

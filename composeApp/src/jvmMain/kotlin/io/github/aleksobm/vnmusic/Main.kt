@@ -111,6 +111,18 @@ private fun prepareTrayImage(source: Image): BufferedImage {
     return image
 }
 
+private fun resizeTrayIcon(source: Image, size: Dimension): BufferedImage {
+    val image = BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB)
+    val graphics = image.createGraphics()
+    try {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        graphics.drawImage(source, 0, 0, size.width, size.height, null)
+    } finally {
+        graphics.dispose()
+    }
+    return image
+}
+
 private class AwtTrayController(
     private val onShow: () -> Unit,
     private val onExit: () -> Unit,
@@ -123,6 +135,8 @@ private class AwtTrayController(
         if (!SystemTray.isSupported()) return false
 
         return runCatching {
+            val systemTray = SystemTray.getSystemTray()
+            val traySize = systemTray.trayIconSize
             val popup = createTrayMenu(
                 darkTheme = darkTheme(),
                 onShow = {
@@ -134,8 +148,8 @@ private class AwtTrayController(
                     onExit()
                 }
             )
-            val icon = TrayIcon(image, "VN Music").apply {
-                isImageAutoSize = true
+            val icon = TrayIcon(resizeTrayIcon(image, traySize), "VN Music").apply {
+                isImageAutoSize = false
                 addActionListener { onShow() }
                 addMouseListener(object : MouseAdapter() {
                     override fun mousePressed(event: MouseEvent) {
@@ -148,7 +162,7 @@ private class AwtTrayController(
                 })
             }
 
-            SystemTray.getSystemTray().add(icon)
+            systemTray.add(icon)
             trayIcon = icon
             true
         }.getOrDefault(false)
@@ -211,7 +225,7 @@ fun main() = application {
         height = 700.dp,
         position = WindowPosition(Alignment.Center)
     )
-    val useDarkTheme = remember { mutableStateOf(false) }
+    val useDarkTheme = remember { mutableStateOf(isSystemDarkTheme()) }
     val windowRef = remember { mutableStateOf<java.awt.Window?>(null) }
     val trayReady = remember { mutableStateOf(false) }
     val closeScope = rememberCoroutineScope()
