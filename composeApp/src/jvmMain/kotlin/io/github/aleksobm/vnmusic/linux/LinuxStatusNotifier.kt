@@ -141,7 +141,7 @@ internal class StatusNotifierService(
 
                 override fun getObjectPath(): String = OBJECT_PATH
 
-                override fun <A : Any?> Get(interfaceName: String, propertyName: String): A {
+                override fun <A> Get(interfaceName: String, propertyName: String): A {
                     @Suppress("UNCHECKED_CAST")
                     return properties[propertyName] as A
                 }
@@ -169,7 +169,7 @@ internal class StatusNotifierService(
                         TrayIconPixmap(size, size, pixels)
                     }
 
-                override fun <A : Any?> Set(interfaceName: String, propertyName: String, value: A) {
+                override fun <A> Set(interfaceName: String, propertyName: String, value: A) {
                 }
 
                 override fun GetAll(interfaceName: String): Map<String, Variant<*>> =

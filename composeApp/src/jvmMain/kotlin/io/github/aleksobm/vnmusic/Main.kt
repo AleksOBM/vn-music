@@ -14,6 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
@@ -74,7 +78,7 @@ private fun addRoundedGrayBorder(image: BufferedImage) {
     val graphics = image.createGraphics()
     try {
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        graphics.color = Color(160, 160, 160)
+        graphics.color = Color(128, 128, 128)
         graphics.stroke = BasicStroke(2f)
         val inset = 2
         graphics.drawRoundRect(
@@ -90,9 +94,9 @@ private fun addRoundedGrayBorder(image: BufferedImage) {
     }
 }
 
-private fun prepareTrayImage(source: java.awt.Image): BufferedImage {
+private fun prepareTrayImage(source: Image): BufferedImage {
     if (source.getWidth(null) <= 0 || source.getHeight(null) <= 0) {
-        return createDefaultMusicTrayImage().also(::addRoundedGrayBorder)
+        return createDefaultMusicTrayImage()
     }
     val size = 64
     val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
@@ -104,24 +108,6 @@ private fun prepareTrayImage(source: java.awt.Image): BufferedImage {
     } finally {
         graphics.dispose()
     }
-    for (y in 0 until size) {
-        for (x in 0 until size) {
-            val pixel = image.getRGB(x, y)
-            val alpha = pixel ushr 24
-            val red = pixel ushr 16 and 0xff
-            val green = pixel ushr 8 and 0xff
-            val blue = pixel and 0xff
-            image.setRGB(
-                x,
-                y,
-                (alpha shl 24) or
-                        (red shl 16) or
-                        (green shl 8) or
-                        blue
-            )
-        }
-    }
-    addRoundedGrayBorder(image)
     return image
 }
 
@@ -133,7 +119,7 @@ private class AwtTrayController(
     private var trayIcon: TrayIcon? = null
     private var popupAnchor: JWindow? = null
 
-    override fun install(image: java.awt.Image): Boolean {
+    override fun install(image: Image): Boolean {
         if (!SystemTray.isSupported()) return false
 
         return runCatching {
@@ -203,7 +189,7 @@ private class FallbackTrayController(
 ) : TrayController {
     private var active: TrayController? = null
 
-    override fun install(image: java.awt.Image): Boolean {
+    override fun install(image: Image): Boolean {
         active = if (primary.install(image)) primary else fallback.takeIf { it.install(image) }
         return active != null
     }
@@ -294,11 +280,25 @@ fun main() = application {
             )
         }
     }
-    val trayImage = remember {
+    val darkTheme = useDarkTheme.value
+    val appIconPainter = painterResource(Res.drawable.app_icon)
+    val trayDensity = LocalDensity.current
+    val trayImage = remember(darkTheme, appIconPainter, trayDensity) {
         runCatching {
-            prepareTrayImage(loadTrayImageResource())
+            val source = if (darkTheme) {
+                loadTrayImageResource()
+            } else {
+                appIconPainter.toAwtImage(
+                    trayDensity,
+                    LayoutDirection.Ltr,
+                    Size(64f, 64f)
+                )
+            }
+            prepareTrayImage(source).also {
+                addRoundedGrayBorder(it)
+            }
         }.getOrElse {
-            createDefaultMusicTrayImage().also(::addRoundedGrayBorder)
+            createDefaultMusicTrayImage().also { addRoundedGrayBorder(it) }
         }
     }
 
