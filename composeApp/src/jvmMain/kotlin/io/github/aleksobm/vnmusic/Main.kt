@@ -167,6 +167,7 @@ private class AwtTrayController(
 
             systemTray.add(icon)
             trayIcon = icon
+            writeTrayLog("Tray icon installed successfully.")
             true
         } catch (error: Exception) {
             reportTrayError("Unable to add the icon to the system tray.", error)
@@ -182,12 +183,21 @@ private class AwtTrayController(
                 it.stackTrace.forEach { frame -> appendLine("\tat $frame") }
             }
         }
-        runCatching {
-            val logFile = File(System.getProperty("user.home"), "VN Music/tray-error.log")
-            logFile.parentFile?.mkdirs()
-            logFile.writeText(details)
-        }
+        writeTrayLog(details)
         System.err.println(details)
+    }
+
+    private fun writeTrayLog(message: String) {
+        val logFiles = listOf(
+            File(System.getProperty("user.home"), "VN Music/tray-error.log"),
+            File(System.getProperty("java.io.tmpdir"), "vn-music-tray-error.log")
+        )
+        logFiles.forEach { logFile ->
+            runCatching {
+                logFile.parentFile?.mkdirs()
+                logFile.appendText("${System.currentTimeMillis()} $message\n")
+            }
+        }
     }
 
     override fun showError(message: String) {
