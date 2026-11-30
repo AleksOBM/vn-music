@@ -4,9 +4,11 @@
 
 VN Music is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
 MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Internet radio.
-Add files, folders, or radio stream URLs by dragging them into the app. Drop media on the tabs area
-to create a playlist, or on the track list to add it to the active playlist. If a track is already
-in the playlist, VN Music selects it and scrolls it into view.
+Add files, folders, or radio stream URLs by dragging them into the app. Multiple radio stream URLs
+can be added at once from multiline text or from `.txt`, `.url`, `.m3u`, `.m3u8`, and `.pls` files.
+Drop media on the tabs area to create a playlist, or on the track list to add it to the active
+playlist. If a track is already in the playlist, VN Music selects it and scrolls it into view.
+When a stream cannot be played, VN Music shows a clear playback error instead of crashing.
 
 ## Acknowledgements
 

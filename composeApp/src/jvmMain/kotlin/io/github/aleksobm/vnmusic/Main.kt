@@ -11,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -18,16 +19,205 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import io.github.aleksobm.vnmusic.linux.StatusNotifierService
+import io.github.aleksobm.vnmusic.linux.TrayController
+import io.github.aleksobm.vnmusic.linux.createTrayMenu
+import io.github.aleksobm.vnmusic.linux.showDismissiblePopup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import vnmusic.composeapp.generated.resources.Res
 import vnmusic.composeapp.generated.resources.app_icon
-import java.awt.Dimension
+import java.awt.*
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
+import java.awt.image.BufferedImage
 import java.io.File
 import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
+import javax.swing.JPopupMenu
+import javax.swing.JWindow
+import javax.swing.SwingUtilities
+import javax.swing.UIManager
 import kotlin.time.Duration.Companion.milliseconds
+
+private fun createDefaultMusicTrayImage(size: Int = 64): BufferedImage {
+    val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+    val graphics = image.createGraphics()
+    try {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        graphics.color = Color.WHITE
+        val stemWidth = size / 8
+        val stemX = size * 5 / 8
+        graphics.fillRoundRect(stemX, size / 5, stemWidth, size * 11 / 20, stemWidth, stemWidth)
+        graphics.fillOval(size / 5, size * 13 / 20, size * 3 / 10, size / 5)
+        graphics.fillOval(size / 2, size * 11 / 20, size * 3 / 10, size / 5)
+        graphics.fillRect(size / 5 + size / 6, size / 5, size * 5 / 8 - (size / 5 + size / 6), size / 8)
+    } finally {
+        graphics.dispose()
+    }
+    return image
+}
+
+private fun loadTrayImageResource(): BufferedImage {
+    val resource = Thread.currentThread().contextClassLoader
+        .getResourceAsStream("tray/tray-icon.png")
+        ?: error("Tray icon resource was not found: tray/tray-icon.png")
+    return resource.use { stream ->
+        ImageIO.read(stream) ?: error("Unable to decode tray/tray-icon.png")
+    }
+}
+
+private fun addRoundedGrayBorder(image: BufferedImage) {
+    val graphics = image.createGraphics()
+    try {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        graphics.color = Color(160, 160, 160)
+        graphics.stroke = BasicStroke(2f)
+        val inset = 2
+        graphics.drawRoundRect(
+            inset,
+            inset,
+            image.width - inset * 2 - 1,
+            image.height - inset * 2 - 1,
+            image.width / 2,
+            image.height / 2
+        )
+    } finally {
+        graphics.dispose()
+    }
+}
+
+private fun prepareTrayImage(source: java.awt.Image): BufferedImage {
+    if (source.getWidth(null) <= 0 || source.getHeight(null) <= 0) {
+        return createDefaultMusicTrayImage().also(::addRoundedGrayBorder)
+    }
+    val size = 64
+    val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+    val graphics = image.createGraphics()
+    try {
+        val contentWidth = size * 7 / 8
+        val horizontalPadding = (size - contentWidth) / 2
+        graphics.drawImage(source, horizontalPadding, 0, contentWidth, size, null)
+    } finally {
+        graphics.dispose()
+    }
+    for (y in 0 until size) {
+        for (x in 0 until size) {
+            val pixel = image.getRGB(x, y)
+            val alpha = pixel ushr 24
+            val red = pixel ushr 16 and 0xff
+            val green = pixel ushr 8 and 0xff
+            val blue = pixel and 0xff
+            image.setRGB(
+                x,
+                y,
+                (alpha shl 24) or
+                        (red shl 16) or
+                        (green shl 8) or
+                        blue
+            )
+        }
+    }
+    addRoundedGrayBorder(image)
+    return image
+}
+
+private class AwtTrayController(
+    private val onShow: () -> Unit,
+    private val onExit: () -> Unit,
+    private val darkTheme: () -> Boolean
+) : TrayController {
+    private var trayIcon: TrayIcon? = null
+    private var popupAnchor: JWindow? = null
+
+    override fun install(image: java.awt.Image): Boolean {
+        if (!SystemTray.isSupported()) return false
+
+        return runCatching {
+            val popup = createTrayMenu(
+                darkTheme = darkTheme(),
+                onShow = {
+                    hidePopup()
+                    onShow()
+                },
+                onExit = {
+                    hidePopup()
+                    onExit()
+                }
+            )
+            val icon = TrayIcon(image, "VN Music").apply {
+                isImageAutoSize = true
+                addActionListener { onShow() }
+                addMouseListener(object : MouseAdapter() {
+                    override fun mousePressed(event: MouseEvent) {
+                        showPopup(event, popup)
+                    }
+
+                    override fun mouseReleased(event: MouseEvent) {
+                        showPopup(event, popup)
+                    }
+                })
+            }
+
+            SystemTray.getSystemTray().add(icon)
+            trayIcon = icon
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun showError(message: String) {
+        runCatching {
+            trayIcon?.displayMessage("VN Music", message, TrayIcon.MessageType.ERROR)
+        }
+    }
+
+    override fun dispose() {
+        trayIcon?.let { icon ->
+            runCatching { SystemTray.getSystemTray().remove(icon) }
+        }
+        trayIcon = null
+        hidePopup()
+    }
+
+    private fun showPopup(event: MouseEvent, popup: JPopupMenu) {
+        if (!SwingUtilities.isRightMouseButton(event) && !event.isPopupTrigger) return
+        val location = MouseInfo.getPointerInfo()?.location ?: return
+        popupAnchor = showDismissiblePopup(popup, location.x, location.y)
+    }
+
+    private fun hidePopup() {
+        popupAnchor?.let { anchor ->
+            anchor.isVisible = false
+            anchor.dispose()
+        }
+        popupAnchor = null
+    }
+}
+
+private class FallbackTrayController(
+    private val primary: TrayController,
+    private val fallback: TrayController
+) : TrayController {
+    private var active: TrayController? = null
+
+    override fun install(image: java.awt.Image): Boolean {
+        active = if (primary.install(image)) primary else fallback.takeIf { it.install(image) }
+        return active != null
+    }
+
+    override fun showError(message: String) {
+        active?.showError(message)
+    }
+
+    override fun dispose() {
+        primary.dispose()
+        fallback.dispose()
+        active = null
+    }
+}
 
 fun main() = application {
     val windowState = rememberWindowState(
@@ -36,14 +226,99 @@ fun main() = application {
         position = WindowPosition(Alignment.Center)
     )
     val useDarkTheme = remember { mutableStateOf(false) }
+    val windowRef = remember { mutableStateOf<java.awt.Window?>(null) }
+    val trayReady = remember { mutableStateOf(false) }
+    val closeScope = rememberCoroutineScope()
+    val isLinux = remember {
+        System.getProperty("os.name").contains("linux", ignoreCase = true)
+    }
+    lateinit var trayController: TrayController
+    remember {
+        runCatching {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+        }
+    }
+
+    fun restoreWindow() {
+        windowState.isMinimized = false
+        windowRef.value?.let { window ->
+            window.isVisible = true
+            window.toFront()
+            window.requestFocus()
+        }
+    }
+
+    fun notifyTrayFailure() {
+        trayController.showError("Unable to minimize VN Music to the system tray.")
+    }
+
+    fun closeToTrayOrExit() {
+        if (!trayReady.value) {
+            notifyTrayFailure()
+            exitApplication()
+            return
+        }
+
+        runCatching {
+            val window = windowRef.value ?: error("The application window is not available.")
+            window.isVisible = false
+            check(!window.isVisible)
+        }.onFailure {
+            notifyTrayFailure()
+            closeScope.launch {
+                delay(200.milliseconds)
+                exitApplication()
+            }
+        }
+    }
+
+    trayController = remember {
+        if (isLinux) {
+            FallbackTrayController(
+                primary = StatusNotifierService(
+                    onShow = ::restoreWindow,
+                    onExit = ::exitApplication,
+                    darkTheme = { useDarkTheme.value }
+                ),
+                fallback = AwtTrayController(
+                    onShow = ::restoreWindow,
+                    onExit = ::exitApplication,
+                    darkTheme = { useDarkTheme.value }
+                )
+            )
+        } else {
+            AwtTrayController(
+                onShow = ::restoreWindow,
+                onExit = ::exitApplication,
+                darkTheme = { useDarkTheme.value }
+            )
+        }
+    }
+    val trayImage = remember {
+        runCatching {
+            prepareTrayImage(loadTrayImageResource())
+        }.getOrElse {
+            createDefaultMusicTrayImage().also(::addRoundedGrayBorder)
+        }
+    }
+
+    androidx.compose.runtime.DisposableEffect(trayImage) {
+        trayReady.value = trayController.install(trayImage)
+        onDispose {
+            trayController.dispose()
+            trayReady.value = false
+        }
+    }
 
     Window(
-        onCloseRequest = ::exitApplication,
+        visible = true,
+        onCloseRequest = ::closeToTrayOrExit,
         title = "VN Music",
         state = windowState,
         // Используем сгенерированный ресурс
         icon = painterResource(Res.drawable.app_icon)
     ) {
+        windowRef.value = window
         window.minimumSize = Dimension(350, 500)
 
         LaunchedEffect(Unit) {

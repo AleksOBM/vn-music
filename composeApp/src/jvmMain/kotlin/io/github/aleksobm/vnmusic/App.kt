@@ -5,11 +5,7 @@ package io.github.aleksobm.vnmusic
 
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -50,6 +46,26 @@ private data class DroppedMedia(
     val urls: List<String>
 )
 
+private val urlListFileExtensions = setOf("txt", "url", "m3u", "m3u8", "pls")
+
+private fun extractUrls(text: String): List<String> {
+    val urlRegex = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
+    return text
+        .lineSequence()
+        .flatMap { line ->
+            val lineText = line.trim()
+            if (lineText.isEmpty() || lineText.startsWith("#")) {
+                emptySequence()
+            } else {
+                urlRegex.findAll(lineText).asSequence()
+            }
+        }
+        .map { match ->
+            match.value.trimEnd('.', ',', ';', ')', ']', '}')
+        }
+        .toList()
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 private fun extractDroppedMedia(event: DragAndDropEvent): DroppedMedia {
     val transferable = event.awtTransferable
@@ -63,8 +79,13 @@ private fun extractDroppedMedia(event: DragAndDropEvent): DroppedMedia {
         emptyList()
     }
 
-    val urlRegex = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
-    val urls = transferable.transferDataFlavors
+    val droppedTextFileUrls = files
+        .filter { it.isFile && it.extension.lowercase() in urlListFileExtensions }
+        .flatMap { file ->
+            runCatching { extractUrls(file.readText()) }.getOrDefault(emptyList())
+        }
+
+    val urls = droppedTextFileUrls + transferable.transferDataFlavors
         .filter { flavor ->
             flavor.isMimeTypeEqual("text/uri-list") ||
                     flavor.isMimeTypeEqual("text/plain") ||
@@ -82,9 +103,7 @@ private fun extractDroppedMedia(event: DragAndDropEvent): DroppedMedia {
                     else -> value.toString()
                 }
             }.getOrNull().orEmpty()
-            urlRegex.findAll(text).map { match ->
-                match.value.trimEnd('.', ',', ';', ')', ']', '}')
-            }.toList()
+            extractUrls(text)
         }
         .distinct()
 
