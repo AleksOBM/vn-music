@@ -132,9 +132,12 @@ private class AwtTrayController(
     private var popupAnchor: JWindow? = null
 
     override fun install(image: Image): Boolean {
-        if (!SystemTray.isSupported()) return false
+        if (!SystemTray.isSupported()) {
+            reportTrayError("SystemTray.isSupported() returned false.")
+            return false
+        }
 
-        return runCatching {
+        return try {
             val systemTray = SystemTray.getSystemTray()
             val traySize = systemTray.trayIconSize
             val popup = createTrayMenu(
@@ -165,7 +168,26 @@ private class AwtTrayController(
             systemTray.add(icon)
             trayIcon = icon
             true
-        }.getOrDefault(false)
+        } catch (error: Exception) {
+            reportTrayError("Unable to add the icon to the system tray.", error)
+            false
+        }
+    }
+
+    private fun reportTrayError(message: String, error: Exception? = null) {
+        val details = buildString {
+            appendLine(message)
+            error?.let {
+                appendLine("${it::class.java.name}: ${it.message}")
+                it.stackTrace.forEach { frame -> appendLine("\tat $frame") }
+            }
+        }
+        runCatching {
+            val logFile = File(System.getProperty("user.home"), "VN Music/tray-error.log")
+            logFile.parentFile?.mkdirs()
+            logFile.writeText(details)
+        }
+        System.err.println(details)
     }
 
     override fun showError(message: String) {
