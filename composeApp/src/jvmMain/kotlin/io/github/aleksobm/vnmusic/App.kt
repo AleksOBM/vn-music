@@ -5,9 +5,11 @@ package io.github.aleksobm.vnmusic
 
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -26,6 +28,7 @@ import io.github.aleksobm.vnmusic.track.TrackList
 import io.github.aleksobm.vnmusic.track.audioExtensions
 import io.github.aleksobm.vnmusic.track.loadTracksFromFolder
 import io.github.kdroidfilter.composemediaplayer.audio.AudioPlayerState
+import io.github.kdroidfilter.composemediaplayer.audio.ErrorListener
 import io.github.kdroidfilter.composemediaplayer.audio.rememberAudioPlayerLiveState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -116,12 +119,27 @@ fun App() {
     var awaitingTrackRestart by remember { mutableStateOf(false) }
     var isSeeking by remember { mutableStateOf(false) }
     var seekDuration by remember { mutableStateOf(0L) }
+    var playbackError by remember { mutableStateOf<String?>(null) }
     val seekScope = rememberCoroutineScope()
     val playerState = audioState.state
     val isSeekingState = rememberUpdatedState(isSeeking)
     val awaitingTrackRestartState = rememberUpdatedState(awaitingTrackRestart)
+    val isRadioTrackState = rememberUpdatedState(currentTrack?.streamUrl != null)
 
     val activeTab = tabs.getOrNull(activeTabIndex)
+
+    DisposableEffect(audioState.player) {
+        audioState.player.setOnErrorListener(object : ErrorListener {
+            override fun onError(message: String?) {
+                playbackError = if (isRadioTrackState.value) {
+                    "Unable to play this radio stream. Please check that the link is correct and the stream is available."
+                } else {
+                    "Unable to play this audio file. Please check that the file is accessible and not corrupted."
+                }
+            }
+        })
+        onDispose {}
+    }
 
     fun playTrack(track: Track) {
         val isSameTrack = currentTrack?.path == track.path
@@ -134,7 +152,15 @@ fun App() {
         awaitingTrackRestart = true
         isSeeking = false
         manuallyStopped = false
-        audioState.player.play(track.path)
+        runCatching {
+            audioState.player.play(track.path)
+        }.onFailure {
+            playbackError = if (track.streamUrl != null) {
+                "Unable to play this radio stream. Please check that the link is correct and the stream is available."
+            } else {
+                "Unable to play this audio file. Please check that the file is accessible and not corrupted."
+            }
+        }
     }
 
     fun seekTrack(ms: Long) {
@@ -474,6 +500,19 @@ fun App() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            playbackError?.let { message ->
+                AlertDialog(
+                    onDismissRequest = { playbackError = null },
+                    title = { Text("Playback error") },
+                    text = { Text(message) },
+                    confirmButton = {
+                        TextButton(onClick = { playbackError = null }) {
+                            Text("OK")
+                        }
+                    }
+                )
             }
         }
 
