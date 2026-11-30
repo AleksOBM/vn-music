@@ -219,6 +219,12 @@ private class FallbackTrayController(
     }
 }
 
+private val windowsAwtConfigured = Unit.apply {
+    if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+        System.setProperty("java.awt.headless", "false")
+    }
+}
+
 fun main() = application {
     val windowState = rememberWindowState(
         width = 420.dp,
