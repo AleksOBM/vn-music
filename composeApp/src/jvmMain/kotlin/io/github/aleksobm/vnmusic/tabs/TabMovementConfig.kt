@@ -29,37 +29,3 @@ data class TabMovementConfig(
         require(scrollWheelStepPx >= 0f)
     }
 }
-
-enum class ThemeMode {
-    LIGHT,
-    DARK,
-    SYSTEM,
-    BLUE,
-    SEPIA,
-    DRACULA,
-    NORD,
-    AMOLED;
-
-    companion object {
-        fun fromYaml(value: Any?): ThemeMode =
-            when (value?.toString()?.trim()?.lowercase()) {
-                "light" -> LIGHT
-                "dark" -> DARK
-                "system" -> SYSTEM
-                "blue" -> BLUE
-                "sepia" -> SEPIA
-                "dracula" -> DRACULA
-                "nord" -> NORD
-                "amoled" -> AMOLED
-                else -> throw IllegalArgumentException(
-                    "Theme must be one of: light, dark, system, blue, sepia, dracula, nord, amoled"
-                )
-            }
-    }
-}
-
-data class ApplicationConfig(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val tabMovementLoggingEnabled: Boolean = true,
-    val tabMovement: TabMovementConfig = TabMovementConfig()
-)

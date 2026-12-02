@@ -44,6 +44,7 @@ Java 21 or newer; the JAR does not include Java. It also works on Windows 8.
 ## Documentation
 
 - [Build and run](.docs/build-and-run.md)
+- [Themes](.docs/theme.md)
 - [Tab movement parameters](.docs/tab-movement.md)
 - [Architecture](.docs/architecture.md)
 

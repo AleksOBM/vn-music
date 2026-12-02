@@ -30,8 +30,8 @@ import io.github.aleksobm.vnmusic.linux.StatusNotifierService
 import io.github.aleksobm.vnmusic.linux.TrayController
 import io.github.aleksobm.vnmusic.tabs.ApplicationConfigLoader
 import io.github.aleksobm.vnmusic.tabs.TabMovementLogger
-import io.github.aleksobm.vnmusic.tabs.ThemeMode
 import io.github.aleksobm.vnmusic.theme.isSystemDarkTheme
+import io.github.aleksobm.vnmusic.theme.ThemeMode
 import io.github.aleksobm.vnmusic.tray.AwtTrayController
 import io.github.aleksobm.vnmusic.tray.FallbackTrayController
 import io.github.aleksobm.vnmusic.tray.createDefaultMusicTrayImage
@@ -73,9 +73,9 @@ fun main() = application {
         height = 700.dp,
         position = WindowPosition(Alignment.Center)
     )
-    val useDarkTheme = remember(applicationConfig.themeMode) {
+    val useDarkTheme = remember(applicationConfig.theme.themeMode) {
         mutableStateOf(
-            when (applicationConfig.themeMode) {
+            when (applicationConfig.theme.themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
                 ThemeMode.SYSTEM -> isSystemDarkTheme()
@@ -200,7 +200,7 @@ fun main() = application {
             )
         }
 
-        if (applicationConfig.themeMode == ThemeMode.SYSTEM) {
+        if (applicationConfig.theme.themeMode == ThemeMode.SYSTEM) {
             LaunchedEffect(Unit) {
                 while (true) {
                     useDarkTheme.value = withContext(Dispatchers.IO) {
@@ -213,7 +213,7 @@ fun main() = application {
 
         MaterialTheme(
             colorScheme = applicationColorScheme(
-                mode = applicationConfig.themeMode,
+                mode = applicationConfig.theme.themeMode,
                 useDarkTheme = useDarkTheme.value
             )
         ) {

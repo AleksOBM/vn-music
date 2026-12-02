@@ -3,6 +3,7 @@
  */
 package io.github.aleksobm.vnmusic.tabs
 
+import io.github.aleksobm.vnmusic.theme.ThemeConfig
 import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.error.YAMLException
 import java.io.IOException
@@ -79,7 +80,7 @@ object ApplicationConfigLoader {
         val values = tabs()
         val logging = logging()
         return ApplicationConfig(
-            themeMode = ThemeMode.fromYaml(this["theme"] ?: "system"),
+            theme = ThemeConfig.fromYaml(this["theme"] ?: "system"),
             tabMovementLoggingEnabled = logging.boolean("tabMovement", true),
             tabMovement = TabMovementConfig(
                 allowMoveLeft = values.boolean("allowMoveLeft", true),
@@ -106,7 +107,7 @@ object ApplicationConfigLoader {
         val values = overrides.tabs()
         val logging = overrides.logging()
         return copy(
-            themeMode = overrides["theme"]?.let(ThemeMode::fromYaml) ?: themeMode,
+            theme = overrides["theme"]?.let(ThemeConfig::fromYaml) ?: theme,
             tabMovementLoggingEnabled = logging.boolean(
                 "tabMovement",
                 tabMovementLoggingEnabled

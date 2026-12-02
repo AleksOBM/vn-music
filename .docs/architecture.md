@@ -7,5 +7,5 @@ The desktop UI is split by responsibility:
 - `media` contains dropped-media parsing.
 - `playback` contains playback modes.
 - `tray` contains tray controllers and icon preparation.
-- `theme` contains platform-specific system-theme detection.
+- `theme` contains theme configuration and platform-specific system-theme detection.
 - `tabs/ApplicationConfigLoader.kt` loads embedded and external configuration.

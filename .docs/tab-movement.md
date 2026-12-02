@@ -2,15 +2,12 @@
 
 The application behavior is configured through `application.yaml` placed next to the JAR.
 When the file is absent or invalid, the embedded `application-defaults.yaml` is used.
-Theme is selected with `theme: light`, `theme: dark`, `theme: system`, `theme: blue`,
-`theme: sepia`, `theme: dracula`, `theme: nord`, or `theme: amoled`.
 Diagnostic tab movement logging is controlled with `logging.tabMovement`; set it to `false` for
 production builds or leave it enabled while investigating drag behavior.
 The following table documents every supported YAML parameter and its default value:
 
 | YAML parameter | Default | Purpose |
 |---|---:|---|
-| `theme` | `system` | Color theme: `light`, `dark`, `system`, `blue`, `sepia`, `dracula`, `nord`, or `amoled`. |
 | `logging.tabMovement` | `true` | Writes tab movement diagnostics to `~/VN Music/tab-movement.log`. |
 | `tabs.allowMoveLeft` | `true` | Allows preview reordering toward the left when enabled. |
 | `tabs.allowMoveRight` | `true` | Allows preview reordering toward the right when enabled. |
@@ -27,7 +24,6 @@ The following table documents every supported YAML parameter and its default val
 Example external configuration:
 
 ```yaml
-theme: system
 logging:
   tabMovement: false
 tabs:
