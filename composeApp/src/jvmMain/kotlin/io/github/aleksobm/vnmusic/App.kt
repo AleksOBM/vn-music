@@ -3,21 +3,14 @@
  */
 package io.github.aleksobm.vnmusic
 
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
-import androidx.compose.ui.draganddrop.awtTransferable
-import androidx.compose.ui.unit.dp
-import io.github.aleksobm.vnmusic.controls.PlayerControls
+import io.github.aleksobm.vnmusic.media.DroppedMedia
+import io.github.aleksobm.vnmusic.media.extractDroppedMedia
+import io.github.aleksobm.vnmusic.playback.PlaybackMode
 import io.github.aleksobm.vnmusic.tabs.*
 import io.github.aleksobm.vnmusic.track.Track
-import io.github.aleksobm.vnmusic.track.TrackList
 import io.github.aleksobm.vnmusic.track.audioExtensions
 import io.github.aleksobm.vnmusic.track.loadTracksFromFolder
 import io.github.kdroidfilter.composemediaplayer.audio.AudioPlayerState
@@ -25,86 +18,8 @@ import io.github.kdroidfilter.composemediaplayer.audio.ErrorListener
 import io.github.kdroidfilter.composemediaplayer.audio.rememberAudioPlayerLiveState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.awt.datatransfer.DataFlavor
 import java.io.File
-import java.io.InputStream
-import java.io.Reader
-import java.net.URL
 import kotlin.time.Duration.Companion.milliseconds
-
-private enum class PlaybackMode {
-    REPEAT_PLAYLIST,
-    REPEAT_TRACK,
-    SHUFFLE
-}
-
-private data class DroppedMedia(
-    val files: List<File>,
-    val urls: List<String>
-)
-
-private val urlListFileExtensions = setOf("txt", "url", "m3u", "m3u8", "pls")
-private fun extractUrls(text: String): List<String> {
-    val urlRegex = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
-    return text
-        .lineSequence()
-        .flatMap { line ->
-            val lineText = line.trim()
-            if (lineText.isEmpty() || lineText.startsWith("#")) {
-                emptySequence()
-            } else {
-                urlRegex.findAll(lineText).asSequence()
-            }
-        }
-        .map { match ->
-            match.value.trimEnd('.', ',', ';', ')', ']', '}')
-        }
-        .toList()
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-private fun extractDroppedMedia(event: DragAndDropEvent): DroppedMedia {
-    val transferable = event.awtTransferable
-    val files = if (transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
-        runCatching {
-            (transferable.getTransferData(DataFlavor.javaFileListFlavor) as? List<*>)
-                ?.filterIsInstance<File>()
-                .orEmpty()
-        }.getOrDefault(emptyList())
-    } else {
-        emptyList()
-    }
-
-    val droppedTextFileUrls = files
-        .filter { it.isFile && it.extension.lowercase() in urlListFileExtensions }
-        .flatMap { file ->
-            runCatching { extractUrls(file.readText()) }.getOrDefault(emptyList())
-        }
-
-    val urls = droppedTextFileUrls + transferable.transferDataFlavors
-        .filter { flavor ->
-            flavor.isMimeTypeEqual("text/uri-list") ||
-                    flavor.isMimeTypeEqual("text/plain") ||
-                    flavor.isMimeTypeEqual("text/x-moz-url") ||
-                    flavor.isMimeTypeEqual("application/x-moz-url") ||
-                    flavor.isMimeTypeEqual("application/x-java-url")
-        }
-        .flatMap { flavor ->
-            val text = runCatching {
-                when (val value = transferable.getTransferData(flavor)) {
-                    is String -> value
-                    is URL -> value.toExternalForm()
-                    is InputStream -> value.bufferedReader().use { it.readText() }
-                    is Reader -> value.use { it.readText() }
-                    else -> value.toString()
-                }
-            }.getOrNull().orEmpty()
-            extractUrls(text)
-        }
-        .distinct()
-
-    return DroppedMedia(files, urls)
-}
 
 @Composable
 fun App(tabMovementConfig: TabMovementConfig) {
@@ -220,6 +135,10 @@ fun App(tabMovementConfig: TabMovementConfig) {
     }
 
     fun playNext() {
+        if (playbackMode == PlaybackMode.REPEAT_TRACK) {
+            currentTrack?.let(::playTrack)
+            return
+        }
         val tracks = activeTab?.tracks ?: return
         if (playbackMode == PlaybackMode.SHUFFLE) {
             val candidates = tracks.filter { it.path != currentTrack?.path }.ifEmpty { tracks }
@@ -233,6 +152,10 @@ fun App(tabMovementConfig: TabMovementConfig) {
     }
 
     fun playPrevious() {
+        if (playbackMode == PlaybackMode.REPEAT_TRACK) {
+            currentTrack?.let(::playTrack)
+            return
+        }
         val tracks = activeTab?.tracks ?: return
         val currentIndex = tracks.indexOfFirst { it.path == currentTrack?.path }
         if (currentIndex > 0) {
@@ -427,144 +350,78 @@ fun App(tabMovementConfig: TabMovementConfig) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Панель управления
-        PlayerControls(
-            currentTrackName = currentTrack?.name,
-            duration = seekDuration,
-            position = sliderPosition,
-            playerState = playerState,
-            volume = volume,
-            isRadio = currentTrack?.streamUrl != null,
-            shuffleEnabled = playbackMode == PlaybackMode.SHUFFLE,
-            repeatTrack = playbackMode == PlaybackMode.REPEAT_TRACK,
-            repeatPlaylist = playbackMode == PlaybackMode.REPEAT_PLAYLIST,
-            hasTracks = activeTab?.tracks?.isNotEmpty() == true,
-            onSeek = ::seekTrack,
-            onPositionChange = { position ->
-                isSeeking = true
-                sliderPosition = position
-            },
-            onPlayPause = {
-                when (playerState) {
-                    AudioPlayerState.PLAYING -> audioState.player.pause()
-                    AudioPlayerState.PAUSED -> audioState.player.play()
-                    else -> currentTrack?.let { playTrack(it) }
+    AppContent(
+        tabs = tabs,
+        activeTabIndex = activeTabIndex,
+        activeTab = activeTab,
+        currentTrack = currentTrack,
+        selectedTrack = selectedTrack,
+        seekDuration = seekDuration,
+        sliderPosition = sliderPosition,
+        playerState = playerState,
+        volume = volume,
+        playbackMode = playbackMode,
+        playbackError = playbackError,
+        tabMovementConfig = tabMovementConfig,
+        tabsDropTarget = tabsDropTarget,
+        tracksDropTarget = tracksDropTarget,
+        onSeek = ::seekTrack,
+        onPositionChange = { position ->
+            isSeeking = true
+            sliderPosition = position
+        },
+        onPlayPause = {
+            when (playerState) {
+                AudioPlayerState.PLAYING -> audioState.player.pause()
+                AudioPlayerState.PAUSED -> audioState.player.play()
+                else -> currentTrack?.let { playTrack(it) }
+            }
+        },
+        onNext = ::playNext,
+        onPrevious = ::playPrevious,
+        onStop = {
+            manuallyStopped = true
+            audioState.player.stop()
+            sliderPosition = 0f
+        },
+        onVolumeChange = { value ->
+            volume = value
+            audioState.player.setVolume(value)
+        },
+        onToggleShuffle = { playbackMode = PlaybackMode.SHUFFLE },
+        onToggleRepeatTrack = { playbackMode = PlaybackMode.REPEAT_TRACK },
+        onToggleRepeatPlaylist = { playbackMode = PlaybackMode.REPEAT_PLAYLIST },
+        onTabSelected = { activeTabIndex = it },
+        onTabClosed = { index ->
+            tabs = tabs.filterIndexed { i, _ -> i != index }
+            if (activeTabIndex >= tabs.size) {
+                activeTabIndex = tabs.size - 1
+            } else if (index < activeTabIndex) {
+                activeTabIndex--
+            }
+        },
+        onTabRenamed = { index, title ->
+            tabs = tabs.mapIndexed { i, tab ->
+                if (i == index) tab.copy(title = title) else tab
+            }
+        },
+        onTabMoved = { fromIndex, toIndex ->
+            if (fromIndex != toIndex) {
+                val activeTabId = tabs.getOrNull(activeTabIndex)?.id
+                val updatedTabs = tabs.toMutableList().also { reorderedTabs ->
+                    val movedTab = reorderedTabs.removeAt(fromIndex)
+                    reorderedTabs.add(toIndex, movedTab)
                 }
-            },
-            onNext = { playNext() },
-            onPrevious = { playPrevious() },
-            onStop = {
-                manuallyStopped = true
-                audioState.player.stop()
-                sliderPosition = 0f
-            },
-            onVolumeChange = { value ->
-                volume = value
-                audioState.player.setVolume(value)
-            },
-            onToggleShuffle = { playbackMode = PlaybackMode.SHUFFLE },
-            onToggleRepeatTrack = { playbackMode = PlaybackMode.REPEAT_TRACK },
-            onToggleRepeatPlaylist = { playbackMode = PlaybackMode.REPEAT_PLAYLIST }
-        )
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .dragAndDropTarget(
-                    shouldStartDragAndDrop = { true },
-                    target = tabsDropTarget
-                ),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 2.dp
-        ) {
-            if (tabs.isNotEmpty()) {
-                PlaylistTabs(
-                    tabs = tabs,
-                    activeTabIndex = activeTabIndex,
-                    onTabSelected = { activeTabIndex = it },
-                    onTabClosed = { index ->
-                        tabs = tabs.filterIndexed { i, _ -> i != index }
-                        if (activeTabIndex >= tabs.size) {
-                            activeTabIndex = tabs.size - 1
-                        } else if (index < activeTabIndex) {
-                            activeTabIndex--
-                        }
-                    },
-                    onTabRenamed = { index, title ->
-                        tabs = tabs.mapIndexed { i, tab ->
-                            if (i == index) tab.copy(title = title) else tab
-                        }
-                    },
-                    onTabMoved = { fromIndex, toIndex ->
-                        if (fromIndex != toIndex) {
-                            val activeTabId = tabs.getOrNull(activeTabIndex)?.id
-                            val updatedTabs = tabs.toMutableList().also { reorderedTabs ->
-                                val movedTab = reorderedTabs.removeAt(fromIndex)
-                                reorderedTabs.add(toIndex, movedTab)
-                            }
-                            tabs = updatedTabs
-                            // Preserve the selected tab by identity instead of its changing index.
-                            val newActiveIndex = updatedTabs.indexOfFirst { it.id == activeTabId }
-                            if (newActiveIndex >= 0) {
-                                activeTabIndex = newActiveIndex
-                            }
-                        }
-                    },
-                    tabMovementConfig = tabMovementConfig
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 18.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Drop folders or files here",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                tabs = updatedTabs
+                // Preserve the selected tab by identity instead of its changing index.
+                val newActiveIndex = updatedTabs.indexOfFirst { it.id == activeTabId }
+                if (newActiveIndex >= 0) {
+                    activeTabIndex = newActiveIndex
                 }
             }
-
-            playbackError?.let { message ->
-                AlertDialog(
-                    onDismissRequest = { playbackError = null },
-                    title = { Text("Playback error") },
-                    text = { Text(message) },
-                    confirmButton = {
-                        TextButton(onClick = { playbackError = null }) {
-                            Text("OK")
-                        }
-                    }
-                )
-            }
-        }
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .dragAndDropTarget(
-                    shouldStartDragAndDrop = { true },
-                    target = tracksDropTarget
-                ),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 2.dp
-        ) {
-            TrackList(
-                tracks = activeTab?.tracks ?: emptyList(),
-                selectedTrack = selectedTrack,
-                onTrackClick = { playTrack(it) },
-                onTrackRemove = ::removeTrackFromActivePlaylist
-            )
-        }
-    }
+        },
+        onTrackClick = ::playTrack,
+        onTrackRemove = ::removeTrackFromActivePlaylist,
+        onDismissPlaybackError = { playbackError = null }
+    )
 }

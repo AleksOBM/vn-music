@@ -543,34 +543,15 @@ fun PlaylistTabs(
 
         val indexBeingEdited = editingTabIndex
         if (indexBeingEdited != null) {
-            AlertDialog(
-                onDismissRequest = { editingTabIndex = null },
-                title = { Text("Rename tab") },
-                text = {
-                    TextField(
-                        value = editedTitle,
-                        onValueChange = { editedTitle = it },
-                        singleLine = true,
-                        label = { Text("Name") }
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            val title = editedTitle.trim()
-                            if (title.isNotEmpty()) {
-                                onTabRenamed(indexBeingEdited, title)
-                                editingTabIndex = null
-                            }
-                        },
-                        enabled = editedTitle.isNotBlank()
-                    ) {
-                        Text("Save")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { editingTabIndex = null }) {
-                        Text("Cancel")
+            TabRenameDialog(
+                title = editedTitle,
+                onTitleChange = { editedTitle = it },
+                onDismiss = { editingTabIndex = null },
+                onSave = {
+                    val title = editedTitle.trim()
+                    if (title.isNotEmpty()) {
+                        onTabRenamed(indexBeingEdited, title)
+                        editingTabIndex = null
                     }
                 }
             )
