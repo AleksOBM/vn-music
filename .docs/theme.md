@@ -1,7 +1,10 @@
 # Theme configuration
 
-The application theme is configured through `application.yaml` placed next to the JAR.
-When the file is absent or invalid, the embedded `application-defaults.yaml` is used.
+The native Windows and Linux installers include `application.yaml` next to the application JAR
+with the default `dark` theme. To change it after installation, edit that file in the installed
+application directory. If the file does not exist, create it manually; otherwise the embedded
+`application-defaults.yaml` with default settings is used. Invalid files also fall back to the
+embedded defaults.
 
 Set `theme` to one of the supported values:
 

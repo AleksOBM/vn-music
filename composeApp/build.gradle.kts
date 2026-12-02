@@ -56,6 +56,9 @@ compose.desktop {
             vendor = "Aleks O."
             copyright = "Copyright (c) 2026 Aleks O."
             licenseFile.set(project.file("../LICENSE.md"))
+            appResourcesRootDir.set(
+                project.layout.projectDirectory.dir("../resources")
+            )
 
             modules("java.instrument", "jdk.unsupported", "jdk.accessibility", "jdk.security.auth")
 
