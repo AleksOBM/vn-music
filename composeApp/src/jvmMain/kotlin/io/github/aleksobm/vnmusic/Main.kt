@@ -27,6 +27,7 @@ import androidx.compose.ui.window.rememberWindowState
 import io.github.aleksobm.vnmusic.linux.StatusNotifierService
 import io.github.aleksobm.vnmusic.linux.TrayController
 import io.github.aleksobm.vnmusic.tabs.ApplicationConfigLoader
+import io.github.aleksobm.vnmusic.tabs.TabMovementLogger
 import io.github.aleksobm.vnmusic.tabs.ThemeMode
 import io.github.aleksobm.vnmusic.theme.isSystemDarkTheme
 import io.github.aleksobm.vnmusic.tray.AwtTrayController
@@ -60,7 +61,11 @@ private val windowsAwtConfigured = Unit.apply {
 }
 
 fun main() = application {
-    val applicationConfig = remember { ApplicationConfigLoader.load() }
+    val applicationConfig = remember {
+        ApplicationConfigLoader.load().also { config ->
+            TabMovementLogger.configure(config.tabMovementLoggingEnabled)
+        }
+    }
     val windowState = rememberWindowState(
         width = 420.dp,
         height = 700.dp,
@@ -182,6 +187,14 @@ fun main() = application {
     ) {
         windowRef.value = window
         window.minimumSize = Dimension(350, 500)
+        LaunchedEffect(windowState.size) {
+            TabMovementLogger.logWindowSize(
+                widthDp = windowState.size.width.value,
+                heightDp = windowState.size.height.value,
+                widthPx = window.width,
+                heightPx = window.height
+            )
+        }
 
         if (applicationConfig.themeMode == ThemeMode.SYSTEM) {
             LaunchedEffect(Unit) {

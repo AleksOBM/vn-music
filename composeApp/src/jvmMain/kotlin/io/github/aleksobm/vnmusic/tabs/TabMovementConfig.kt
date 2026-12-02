@@ -14,7 +14,7 @@ data class TabMovementConfig(
     val rightCompensationPx: Int = 0,
     val autoScrollEdgePx: Int = 48,
     val autoScrollHiddenThreshold: Float = 0.3f,
-    val reorderOverlapThreshold: Float = 0.1f,
+    val reorderOverlapPx: Int = 10,
     val placementAnimationDurationMillis: Int = 600,
     val reorderPause: Duration = 1080.milliseconds,
     val scrollWheelStepPx: Float = 50f
@@ -23,7 +23,7 @@ data class TabMovementConfig(
         require(autoScrollEdgePx >= 0)
         require(maxTabWidthDp > 0)
         require(autoScrollHiddenThreshold in 0f..1f)
-        require(reorderOverlapThreshold in 0f..1f)
+        require(reorderOverlapPx > 0)
         require(placementAnimationDurationMillis >= 0)
         require(reorderPause >= Duration.ZERO)
         require(scrollWheelStepPx >= 0f)
@@ -50,5 +50,6 @@ enum class ThemeMode {
 
 data class ApplicationConfig(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val tabMovementLoggingEnabled: Boolean = true,
     val tabMovement: TabMovementConfig = TabMovementConfig()
 )

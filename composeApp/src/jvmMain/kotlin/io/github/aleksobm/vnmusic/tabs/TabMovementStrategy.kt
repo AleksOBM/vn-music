@@ -45,7 +45,8 @@ class ConfiguredTabMovementStrategy(
 
     override fun stationaryTabZIndex(): Float = 0f
 
-    override fun leftDisplacedTabZIndex(): Float = 3f
+    // Keep the dragged tab above the neighbor while their animated bounds overlap.
+    override fun leftDisplacedTabZIndex(): Float = 1f
 
     override fun rightDisplacedTabZIndex(): Float = 0f
 

@@ -72,10 +72,15 @@ object ApplicationConfigLoader {
     private fun Map<String, Any?>.tabs(): Map<String, Any?> =
         this["tabs"].asStringMap()
 
+    private fun Map<String, Any?>.logging(): Map<String, Any?> =
+        this["logging"].asStringMap()
+
     private fun Map<String, Any?>.toApplicationConfig(): ApplicationConfig {
         val values = tabs()
+        val logging = logging()
         return ApplicationConfig(
             themeMode = ThemeMode.fromYaml(this["theme"] ?: "system"),
+            tabMovementLoggingEnabled = logging.boolean("tabMovement", true),
             tabMovement = TabMovementConfig(
                 allowMoveLeft = values.boolean("allowMoveLeft", true),
                 allowMoveRight = values.boolean("allowMoveRight", true),
@@ -84,7 +89,7 @@ object ApplicationConfigLoader {
                 rightCompensationPx = values.int("rightCompensationPx", 0),
                 autoScrollEdgePx = values.int("autoScrollEdgePx", 48),
                 autoScrollHiddenThreshold = values.float("autoScrollHiddenThreshold", 0.3f),
-                reorderOverlapThreshold = values.float("reorderOverlapThreshold", 0.1f),
+                reorderOverlapPx = values.int("reorderOverlapPx", 10),
                 placementAnimationDurationMillis = values.int(
                     "placementAnimationDurationMillis",
                     600
@@ -99,8 +104,13 @@ object ApplicationConfigLoader {
         overrides: Map<String, Any?>
     ): ApplicationConfig {
         val values = overrides.tabs()
+        val logging = overrides.logging()
         return copy(
             themeMode = overrides["theme"]?.let(ThemeMode::fromYaml) ?: themeMode,
+            tabMovementLoggingEnabled = logging.boolean(
+                "tabMovement",
+                tabMovementLoggingEnabled
+            ),
             tabMovement = tabMovement.copy(
                 allowMoveLeft = values.boolean("allowMoveLeft", tabMovement.allowMoveLeft),
                 allowMoveRight = values.boolean("allowMoveRight", tabMovement.allowMoveRight),
@@ -121,9 +131,9 @@ object ApplicationConfigLoader {
                     "autoScrollHiddenThreshold",
                     tabMovement.autoScrollHiddenThreshold
                 ),
-                reorderOverlapThreshold = values.float(
-                    "reorderOverlapThreshold",
-                    tabMovement.reorderOverlapThreshold
+                reorderOverlapPx = values.int(
+                    "reorderOverlapPx",
+                    tabMovement.reorderOverlapPx
                 ),
                 placementAnimationDurationMillis = values.int(
                     "placementAnimationDurationMillis",

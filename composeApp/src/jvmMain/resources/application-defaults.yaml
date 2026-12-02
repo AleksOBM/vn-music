@@ -1,4 +1,6 @@
 theme: system
+logging:
+  tabMovement: true
 tabs:
   allowMoveLeft: true
   allowMoveRight: true
@@ -7,7 +9,7 @@ tabs:
   rightCompensationPx: 0
   autoScrollEdgePx: 48
   autoScrollHiddenThreshold: 0.3
-  reorderOverlapThreshold: 0.1
+  reorderOverlapPx: 10
   placementAnimationDurationMillis: 600
   reorderPause: 1080
   scrollWheelStepPx: 50
