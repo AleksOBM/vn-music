@@ -4,8 +4,8 @@
 package io.github.aleksobm.vnmusic.tabs
 
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -19,12 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -114,20 +109,23 @@ fun PlaylistTabs(
                 val tabShape = RoundedCornerShape(14.dp)
                 val isDragged = tab.id == draggedTabId
                 val isDisplaced = !isDragged &&
-                    previewTargetIndex != null &&
-                    when (draggedDirection) {
-                        TabMoveDirection.LEFT -> index == previewTargetIndex!! + 1
-                        TabMoveDirection.RIGHT -> index == previewTargetIndex!! - 1
-                        null -> false
-                    }
+                        previewTargetIndex != null &&
+                        when (draggedDirection) {
+                            TabMoveDirection.LEFT -> index == previewTargetIndex!! + 1
+                            TabMoveDirection.RIGHT -> index == previewTargetIndex!! - 1
+                            null -> false
+                        }
                 val itemZIndex = when {
                     isDisplaced && draggedDirection == TabMoveDirection.LEFT ->
                         movementStrategy.leftDisplacedTabZIndex()
+
                     isDisplaced && draggedDirection == TabMoveDirection.RIGHT ->
                         movementStrategy.rightDisplacedTabZIndex()
+
                     !isDragged -> movementStrategy.stationaryTabZIndex()
                     draggedDirection == TabMoveDirection.LEFT ->
                         movementStrategy.leftDraggedTabZIndex()
+
                     else -> movementStrategy.rightDraggedTabZIndex()
                 }
                 Box(
@@ -211,7 +209,8 @@ fun PlaylistTabs(
                                         if (actualIndex >= 0) {
                                             latestOnTabSelected(actualIndex)
                                         }
-                                        val currentIndex = latestDisplayedTabs.indexOfFirst { it.id == tab.id }
+                                        val currentIndex =
+                                            latestDisplayedTabs.indexOfFirst { it.id == tab.id }
                                         val item = listState.layoutInfo.visibleItemsInfo
                                             .firstOrNull { it.key == tab.id }
                                         dragPosition = item?.let { it.offset + it.size / 2f } ?: 0f
@@ -294,27 +293,31 @@ fun PlaylistTabs(
                                                 viewportWidth,
                                                 draggedWidth
                                             )
+
                                             1 -> movementStrategy.rightInsertionScrollOffset(
                                                 viewportWidth,
                                                 draggedWidth
                                             )
+
                                             else -> 0
                                         }
                                         val canMoveFurther = when (dragDirection) {
                                             1 -> tabMovementConfig.allowMoveRight &&
-                                                currentIndex in 0 until latestTabs.lastIndex
+                                                    currentIndex in 0 until latestTabs.lastIndex
+
                                             -1 -> tabMovementConfig.allowMoveLeft &&
-                                                currentIndex in 1..latestTabs.lastIndex
+                                                    currentIndex in 1..latestTabs.lastIndex
+
                                             else -> false
                                         }
                                         val firstTabPreviewRequired =
                                             dragDirection == -1 &&
-                                                currentIndex == 1 &&
-                                                canMoveFurther &&
-                                                currentItem != null &&
-                                                dragPosition <
-                                                currentItem.offset + currentItem.size / 2f &&
-                                                nowNanos >= nextReorderTimeNanos
+                                                    currentIndex == 1 &&
+                                                    canMoveFurther &&
+                                                    currentItem != null &&
+                                                    dragPosition <
+                                                    currentItem.offset + currentItem.size / 2f &&
+                                                    nowNanos >= nextReorderTimeNanos
                                         if (firstTabPreviewRequired) {
                                             previewTargetIndex = 0
                                             nextReorderTimeNanos = nowNanos + reorderPauseNanos
@@ -324,9 +327,11 @@ fun PlaylistTabs(
                                         }
                                         val atEdge = when (dragDirection) {
                                             1 -> dragPosition > viewport.viewportEndOffset -
-                                                tabMovementConfig.autoScrollEdgePx
+                                                    tabMovementConfig.autoScrollEdgePx
+
                                             -1 -> dragPosition < viewport.viewportStartOffset +
-                                                tabMovementConfig.autoScrollEdgePx
+                                                    tabMovementConfig.autoScrollEdgePx
+
                                             else -> false
                                         }
                                         if (!atEdge) {
@@ -338,9 +343,11 @@ fun PlaylistTabs(
                                             1 -> listState.layoutInfo.visibleItemsInfo
                                                 .filter { it.index > currentIndex }
                                                 .minByOrNull { it.index }
+
                                             -1 -> listState.layoutInfo.visibleItemsInfo
                                                 .filter { it.index < currentIndex }
                                                 .maxByOrNull { it.index }
+
                                             else -> null
                                         }
                                         val draggedLeft = dragPosition - draggedWidth / 2f
@@ -360,43 +367,47 @@ fun PlaylistTabs(
                                         } ?: 0f
                                         val leftTargetCenterCrossed = targetItem?.let {
                                             dragDirection == -1 &&
-                                                dragPosition <= it.offset + it.size / 2f
+                                                    dragPosition <= it.offset + it.size / 2f
                                         } ?: false
                                         val crossedTarget =
                                             overlapRatio >= tabMovementConfig.reorderOverlapThreshold ||
-                                                leftTargetCenterCrossed
+                                                    leftTargetCenterCrossed
                                         val targetHiddenRatio = targetItem?.let {
                                             when (dragDirection) {
                                                 1 -> maxOf(
                                                     0f,
                                                     (it.offset + it.size - viewport.viewportEndOffset).toFloat()
                                                 ) / it.size
+
                                                 -1 -> maxOf(
                                                     0f,
                                                     (viewport.viewportStartOffset - it.offset).toFloat()
                                                 ) / it.size
+
                                                 else -> 0f
                                             }
                                         } ?: 1f
                                         val targetRequiresAutoScroll =
                                             targetHiddenRatio >
-                                                tabMovementConfig.autoScrollHiddenThreshold
+                                                    tabMovementConfig.autoScrollHiddenThreshold
                                         val leftBoundaryCrossed =
                                             dragDirection == -1 &&
-                                                currentIndex > 0 &&
-                                                dragPosition <=
-                                                viewport.viewportStartOffset + draggedWidth / 2f &&
-                                                movementStrategy.shouldPreviewHiddenTarget(
-                                                    TabMoveDirection.LEFT
-                                                )
+                                                    currentIndex > 0 &&
+                                                    dragPosition <=
+                                                    viewport.viewportStartOffset + draggedWidth / 2f &&
+                                                    movementStrategy.shouldPreviewHiddenTarget(
+                                                        TabMoveDirection.LEFT
+                                                    )
                                         val shouldRevealTarget = when {
                                             targetItem == null -> true
                                             dragDirection == -1 &&
-                                                targetItem.index == 0 ->
+                                                    targetItem.index == 0 ->
                                                 movementStrategy.shouldRevealLeftBoundary()
+
                                             dragDirection == 1 &&
-                                                targetItem.index == latestTabs.lastIndex ->
+                                                    targetItem.index == latestTabs.lastIndex ->
                                                 movementStrategy.shouldRevealRightBoundary()
+
                                             else -> true
                                         }
 
@@ -443,13 +454,13 @@ fun PlaylistTabs(
                                             }
                                         } else if (canMoveFurther &&
                                             (leftBoundaryCrossed ||
-                                                (atEdge && targetRequiresAutoScroll)) &&
+                                                    (atEdge && targetRequiresAutoScroll)) &&
                                             shouldRevealTarget &&
                                             nowNanos >= nextAutoScrollTimeNanos
                                         ) {
                                             if (targetItem == null) {
                                                 val nextIndex = currentIndex +
-                                                    if (dragDirection > 0) 1 else -1
+                                                        if (dragDirection > 0) 1 else -1
                                                 if (dragDirection == -1 &&
                                                     nowNanos >= nextReorderTimeNanos &&
                                                     movementStrategy.shouldPreviewHiddenTarget(

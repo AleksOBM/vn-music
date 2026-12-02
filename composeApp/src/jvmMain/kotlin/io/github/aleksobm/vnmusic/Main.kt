@@ -60,14 +60,22 @@ private fun createDefaultMusicTrayImage(size: Int = 64): BufferedImage {
     val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
     try {
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        graphics.setRenderingHint(
+            RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON
+        )
         graphics.color = Color.WHITE
         val stemWidth = size / 8
         val stemX = size * 5 / 8
-        graphics.fillRoundRect(stemX, size / 5, stemWidth, size * 11 / 20, stemWidth, stemWidth)
+        graphics.fillRoundRect(
+            stemX, size / 5, stemWidth,
+            size * 11 / 20, stemWidth, stemWidth
+        )
         graphics.fillOval(size / 5, size * 13 / 20, size * 3 / 10, size / 5)
         graphics.fillOval(size / 2, size * 11 / 20, size * 3 / 10, size / 5)
-        graphics.fillRect(size / 5 + size / 6, size / 5, size * 5 / 8 - (size / 5 + size / 6), size / 8)
+        graphics.fillRect(
+            size / 5 + size / 6, size / 5, size * 5 / 8 - (size / 5 + size / 6),
+            size / 8
+        )
     } finally {
         graphics.dispose()
     }
@@ -93,7 +101,9 @@ private fun prepareTrayImage(source: Image): BufferedImage {
     val sourceImage = BufferedImage(sourceWidth, sourceHeight, BufferedImage.TYPE_INT_ARGB)
     sourceImage.createGraphics().also { graphics ->
         try {
-            graphics.drawImage(source, 0, 0, sourceWidth, sourceHeight, null)
+            graphics.drawImage(
+                source, 0, 0, sourceWidth, sourceHeight, null
+            )
         } finally {
             graphics.dispose()
         }
@@ -130,7 +140,9 @@ private fun prepareTrayImage(source: Image): BufferedImage {
     val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
     try {
-        graphics.drawImage(croppedSource, 2, 2, size - 4, size - 4, null)
+        graphics.drawImage(
+            croppedSource, 2, 2, size - 4, size - 4, null
+        )
     } finally {
         graphics.dispose()
     }
@@ -141,8 +153,12 @@ private fun resizeTrayIcon(source: Image, size: Dimension): BufferedImage {
     val image = BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
     try {
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        graphics.drawImage(source, 0, 0, size.width, size.height, null)
+        graphics.setRenderingHint(
+            RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON
+        )
+        graphics.drawImage(
+            source, 0, 0, size.width, size.height, null
+        )
     } finally {
         graphics.dispose()
     }
@@ -228,7 +244,9 @@ private class AwtTrayController(
 
     override fun showError(message: String) {
         runCatching {
-            trayIcon?.displayMessage("VN Music", message, TrayIcon.MessageType.ERROR)
+            trayIcon?.displayMessage(
+                "VN Music", message, TrayIcon.MessageType.ERROR
+            )
         }
     }
 
@@ -408,12 +426,12 @@ fun main() = application {
 
         if (applicationConfig.themeMode == ThemeMode.SYSTEM) {
             LaunchedEffect(Unit) {
-            while (true) {
-                useDarkTheme.value = withContext(Dispatchers.IO) {
-                    isSystemDarkTheme()
+                while (true) {
+                    useDarkTheme.value = withContext(Dispatchers.IO) {
+                        isSystemDarkTheme()
+                    }
+                    delay(1_000.milliseconds)
                 }
-                delay(1_000.milliseconds)
-            }
             }
         }
 

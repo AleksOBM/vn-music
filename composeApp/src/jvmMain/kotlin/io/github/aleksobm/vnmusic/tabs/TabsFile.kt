@@ -71,7 +71,8 @@ fun loadTabs(): List<PlaylistTab> {
                         }
                     } else {
                         PlaylistTab.fromLocations(
-                            listOf(value), File(value).nameWithoutExtension)
+                            listOf(value), File(value).nameWithoutExtension
+                        )
                     }
                 }
 

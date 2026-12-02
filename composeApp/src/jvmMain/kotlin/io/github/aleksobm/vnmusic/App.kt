@@ -15,11 +15,7 @@ import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.unit.dp
 import io.github.aleksobm.vnmusic.controls.PlayerControls
-import io.github.aleksobm.vnmusic.tabs.PlaylistTab
-import io.github.aleksobm.vnmusic.tabs.PlaylistTabs
-import io.github.aleksobm.vnmusic.tabs.TabMovementConfig
-import io.github.aleksobm.vnmusic.tabs.loadTabs
-import io.github.aleksobm.vnmusic.tabs.saveTabs
+import io.github.aleksobm.vnmusic.tabs.*
 import io.github.aleksobm.vnmusic.track.Track
 import io.github.aleksobm.vnmusic.track.TrackList
 import io.github.aleksobm.vnmusic.track.audioExtensions
@@ -521,7 +517,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
                             }
                         }
                     },
-                        tabMovementConfig = tabMovementConfig
+                    tabMovementConfig = tabMovementConfig
                 )
             } else {
                 Box(

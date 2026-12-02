@@ -4,7 +4,7 @@ import io.github.aleksobm.vnmusic.track.Track
 import io.github.aleksobm.vnmusic.track.audioExtensions
 import io.github.aleksobm.vnmusic.track.loadTracksFromFolder
 import java.io.File
-import java.util.UUID
+import java.util.*
 
 data class PlaylistTab(
     // UUID prevents key collisions when tabs are created within the same millisecond.

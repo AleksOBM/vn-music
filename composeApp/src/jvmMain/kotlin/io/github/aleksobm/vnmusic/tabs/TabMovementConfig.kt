@@ -166,15 +166,15 @@ object ApplicationConfigLoader {
                     tabMovement.autoScrollEdgePx
                 ),
                 autoScrollHiddenThreshold = values.float(
-                "autoScrollHiddenThreshold",
+                    "autoScrollHiddenThreshold",
                     tabMovement.autoScrollHiddenThreshold
                 ),
                 reorderOverlapThreshold = values.float(
-                "reorderOverlapThreshold",
+                    "reorderOverlapThreshold",
                     tabMovement.reorderOverlapThreshold
                 ),
                 placementAnimationDurationMillis = values.int(
-                "placementAnimationDurationMillis",
+                    "placementAnimationDurationMillis",
                     tabMovement.placementAnimationDurationMillis
                 ),
                 reorderPause = values.long(
