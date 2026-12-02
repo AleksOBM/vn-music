@@ -6,6 +6,7 @@ package io.github.aleksobm.vnmusic
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.DisposableEffect
@@ -16,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
@@ -77,6 +79,8 @@ fun main() = application {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
                 ThemeMode.SYSTEM -> isSystemDarkTheme()
+                ThemeMode.BLUE, ThemeMode.SEPIA -> false
+                ThemeMode.DRACULA, ThemeMode.NORD, ThemeMode.AMOLED -> true
             }
         )
     }
@@ -208,12 +212,79 @@ fun main() = application {
         }
 
         MaterialTheme(
-            colorScheme = if (useDarkTheme.value) darkColorScheme()
-            else lightColorScheme()
+            colorScheme = applicationColorScheme(
+                mode = applicationConfig.themeMode,
+                useDarkTheme = useDarkTheme.value
+            )
         ) {
             Surface(modifier = Modifier.fillMaxSize()) {
                 App(tabMovementConfig = applicationConfig.tabMovement)
             }
         }
+
     }
 }
+
+private fun applicationColorScheme(
+    mode: ThemeMode,
+    useDarkTheme: Boolean
+): ColorScheme =
+    when (mode) {
+        ThemeMode.BLUE -> lightColorScheme(
+            primary = Color(0xFF1565C0),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFD6E4FF),
+            onPrimaryContainer = Color(0xFF001B3F),
+            secondary = Color(0xFF00658A),
+            background = Color(0xFFF8FAFF),
+            surface = Color(0xFFF8FAFF)
+        )
+
+        ThemeMode.SEPIA -> lightColorScheme(
+            primary = Color(0xFF795548),
+            onPrimary = Color.White,
+            primaryContainer = Color(0xFFEEDDD2),
+            onPrimaryContainer = Color(0xFF2C160D),
+            secondary = Color(0xFF8D6E63),
+            background = Color(0xFFFFF8EE),
+            surface = Color(0xFFFFF8EE)
+        )
+
+        ThemeMode.DRACULA -> darkColorScheme(
+            primary = Color(0xFFBD93F9),
+            onPrimary = Color(0xFF26143F),
+            primaryContainer = Color(0xFF4A3670),
+            onPrimaryContainer = Color(0xFFF1E7FF),
+            secondary = Color(0xFFFF79C6),
+            background = Color(0xFF282A36),
+            surface = Color(0xFF282A36),
+            surfaceVariant = Color(0xFF343746)
+        )
+
+        ThemeMode.NORD -> darkColorScheme(
+            primary = Color(0xFF88C0D0),
+            onPrimary = Color(0xFF003640),
+            primaryContainer = Color(0xFF3B606A),
+            onPrimaryContainer = Color(0xFFCFF5FF),
+            secondary = Color(0xFF81A1C1),
+            background = Color(0xFF2E3440),
+            surface = Color(0xFF2E3440),
+            surfaceVariant = Color(0xFF3B4252)
+        )
+
+        ThemeMode.AMOLED -> darkColorScheme(
+            primary = Color(0xFF90CAF9),
+            onPrimary = Color(0xFF003258),
+            primaryContainer = Color(0xFF174A73),
+            onPrimaryContainer = Color(0xFFD1E4FF),
+            secondary = Color(0xFF80CBC4),
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceVariant = Color(0xFF171717)
+        )
+
+        ThemeMode.DARK, ThemeMode.SYSTEM ->
+            if (useDarkTheme) darkColorScheme() else lightColorScheme()
+
+        ThemeMode.LIGHT -> lightColorScheme()
+    }

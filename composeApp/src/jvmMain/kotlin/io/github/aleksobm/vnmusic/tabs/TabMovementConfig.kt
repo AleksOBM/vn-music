@@ -33,7 +33,12 @@ data class TabMovementConfig(
 enum class ThemeMode {
     LIGHT,
     DARK,
-    SYSTEM;
+    SYSTEM,
+    BLUE,
+    SEPIA,
+    DRACULA,
+    NORD,
+    AMOLED;
 
     companion object {
         fun fromYaml(value: Any?): ThemeMode =
@@ -41,8 +46,13 @@ enum class ThemeMode {
                 "light" -> LIGHT
                 "dark" -> DARK
                 "system" -> SYSTEM
+                "blue" -> BLUE
+                "sepia" -> SEPIA
+                "dracula" -> DRACULA
+                "nord" -> NORD
+                "amoled" -> AMOLED
                 else -> throw IllegalArgumentException(
-                    "Theme must be one of: light, dark, system"
+                    "Theme must be one of: light, dark, system, blue, sepia, dracula, nord, amoled"
                 )
             }
     }
