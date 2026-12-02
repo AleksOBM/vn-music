@@ -14,6 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 object ApplicationConfigLoader {
     private const val EXTERNAL_CONFIG_NAME = "application.yaml"
+    private const val EXTERNAL_CONFIG_DIRECTORY = "resources"
     private const val DEFAULT_CONFIG_RESOURCE = "/application-defaults.yaml"
 
     fun load(): ApplicationConfig {
@@ -54,7 +55,12 @@ object ApplicationConfigLoader {
         } else {
             Paths.get(System.getProperty("user.dir"))
         }
-        return directory.resolve(EXTERNAL_CONFIG_NAME)
+        // Native installers place appResourcesRootDir under the application directory.
+        val candidates = listOf(
+            directory.resolve(EXTERNAL_CONFIG_DIRECTORY).resolve(EXTERNAL_CONFIG_NAME),
+            directory.resolve(EXTERNAL_CONFIG_NAME)
+        )
+        return candidates.firstOrNull(Files::isRegularFile) ?: candidates.first()
     }
 
     private fun warnFallback(path: Path, exception: Exception) {

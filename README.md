@@ -25,7 +25,8 @@ Drag a tab left or right to reorder playlists. Neighboring tabs shift to preview
 point, and the order is committed when you release the mouse button. Long tab titles are shortened
 with an ellipsis. The dragged tab follows the mouse pointer during the preview and stays above
 neighboring tabs. Tabs with different widths use their actual overlap to determine the preview
-insertion point. Dragging behavior is configured through `application.yaml` next to the JAR;
+insertion point. Dragging behavior is configured through `application.yaml` next to the JAR, or in
+the installer's `resources` directory;
 embedded defaults are used when it is missing or invalid. The same file can select the light,
 dark, or system theme.
 
