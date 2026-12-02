@@ -109,7 +109,10 @@ fun App(tabMovementConfig: TabMovementConfig) {
                 var attempts = 0
                 while (attempts < 30) {
                     val state = audioState.player.currentPlayerState()
-                    if (state == AudioPlayerState.PLAYING || state == AudioPlayerState.PAUSED) {
+                    val durationReady = audioState.player.currentDuration()?.let { it > 0 } == true
+                    if ((state == AudioPlayerState.PLAYING || state == AudioPlayerState.PAUSED) &&
+                        durationReady
+                    ) {
                         break
                     }
                     delay(100.milliseconds)

@@ -29,6 +29,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -192,7 +193,7 @@ fun PlaylistTabs(
                                     scrollJob = coroutineScope.launch {
                                         delay(
                                             tabMovementConfig.placementAnimationDurationMillis
-                                                .toLong()
+                                                .toLong().milliseconds
                                         )
                                         listState.animateScrollToItem(index, offset)
                                     }
