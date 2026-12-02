@@ -4,20 +4,47 @@
 
 VN Music is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
 MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Internet radio.
-Add files, folders, or radio stream URLs by dragging them into the app. Multiple radio stream URLs
-can be added at once from multiline text or from `.txt`, `.url`, `.m3u`, `.m3u8`, and `.pls` files.
-Drop media on the tabs area to create a playlist, or on the track list to add it to the active
-playlist. If a track is already in the playlist, VN Music selects it and scrolls it into view.
-When a stream cannot be played, VN Music shows a clear playback error instead of crashing.
-The tray icon uses the supplied PNG artwork without adding an extra border and trims only excess
-transparent padding so it remains visible at tray size.
-Tabs can be reordered by dragging them left or right with the left mouse button.
-Tabs use the standard Compose `PointerIcon.Hand` cursor.
 
-## Acknowledgements
+## Features
 
-Audio playback is powered by
-[`io.github.kdroidfilter:composemediaplayer-audio`](https://github.com/kdroidFilter/composeMp3Player).
+- Add files, folders, and radio stream URLs by dragging them into the app.
+- Add multiple radio URLs from multiline text or `.txt`, `.url`, `.m3u`, `.m3u8`, and `.pls` files.
+- Drop media on the tabs area to create a playlist or on the track list to add it to the active
+  playlist.
+- Reorder playlist tabs by dragging them.
+- Use the system tray icon to keep the player available while the main window is closed.
+- See a clear playback error when a stream cannot be played.
+
+## How to use
+
+Drag audio files or folders into the window to create a playlist. Drag additional files or radio
+URLs onto the track list to add them to the active playlist. If a track is already present, VN
+Music selects it and scrolls it into view.
+
+Drag a tab left or right to reorder playlists. Neighboring tabs shift to preview the insertion
+point, and the order is committed when you release the mouse button. Long tab titles are shortened
+with an ellipsis. The dragged tab follows the mouse pointer during the preview and stays above
+neighboring tabs. Tabs with different widths use their actual overlap to determine the preview
+insertion point. Dragging behavior is configured through `application.yaml` next to the JAR;
+embedded defaults are used when it is missing or invalid. The same file can select the light,
+dark, or system theme.
+
+## Download
+
+Download a ready-made JAR from the project's
+[Releases](https://github.com/AleksOBM/vn-music/releases) page when a release is available.
+The current release page is
+[v1.0.0-alpha](https://github.com/AleksOBM/vn-music/releases/tag/v1.0.0-alpha).
+
+## Supported platforms
+
+VN Music runs as a desktop application on Linux, macOS, and Windows. The current build requires
+Java 21 or newer; the JAR does not include Java. It also works on Windows 8.
+
+## Documentation
+
+- [Build and run](.docs/build-and-run.md)
+- [Tab movement parameters](.docs/tab-movement.md)
 
 ## Screenshots
 
@@ -25,81 +52,10 @@ Audio playback is powered by
 |---|---|
 | <img alt="VN Music in light theme" height="400" src=".img/screen-light.png"/> | <img alt="VN Music in dark theme" height="400" src=".img/screen-dark.png"/> |
 
-## Get the app
+## Acknowledgements
 
-Check release-page: https://github.com/AleksOBM/vn-music/releases/tag/v1.0.0-alpha
-
-It even works on windows 8.
-
-Download a ready-made JAR from the project's **Releases** page when a release is available. If no
-release is published yet, build the JAR from the source code using the instructions below. JAR
-files are build artifacts and are not stored in the source tree.
-
-The JAR does not include Java. The current build requires Java 21 or newer; Java 8 cannot run it.
-Check the Java version with:
-
-```shell
-java -version
-```
-
-## Build and run from source
-
-Install a compatible JDK, then run these commands from the project root.
-
-### Run the app directly
-
-Linux and macOS:
-
-```shell
-./gradlew :composeApp:run
-```
-
-Windows:
-
-```powershell
-.\gradlew.bat :composeApp:run
-```
-
-This is the easiest option for development. Gradle builds the app and runs it on the current
-machine.
-
-### Build a self-contained (Uber) JAR
-
-Linux and macOS:
-
-```shell
-./gradlew :composeApp:packageUberJarForCurrentOS
-```
-
-Windows:
-
-```powershell
-.\gradlew.bat :composeApp:packageUberJarForCurrentOS
-```
-
-The JAR is written to `composeApp/build/compose/jars/`. Its name includes the target OS and
-architecture, for example `io.github.aleksobm.vnmusic-linux-x64-1.0.0.jar`. Run it with:
-
-```shell
-java -jar composeApp/build/compose/jars/<jar-file>.jar
-```
-
-Build on the target operating system to get the matching artifact. The `packageUberJarForCurrentOS`
-task targets the OS where it runs; a JAR built on Linux is not a Windows installer.
-
-### Build a native installer
-
-Native installers bundle a Java runtime and are specific to the target operating system. Build them
-on that OS:
-
-| Target | Command |
-|---|---|
-| Linux (`.deb`) | `./gradlew :composeApp:packageDeb` |
-| Windows (`.msi`) | `.\gradlew.bat :composeApp:packageMsi` |
-| macOS (`.dmg`) | `./gradlew :composeApp:packageDmg` |
-
-The installer is written under `composeApp/build/compose/binaries/`. Installer packaging and
-running it have not been verified on every operating system.
+Audio playback is powered by
+[`io.github.kdroidfilter:composemediaplayer-audio`](https://github.com/kdroidFilter/composeMp3Player).
 
 ## License
 

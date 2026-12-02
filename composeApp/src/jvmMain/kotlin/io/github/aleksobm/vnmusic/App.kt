@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aleksobm.vnmusic.controls.PlayerControls
 import io.github.aleksobm.vnmusic.tabs.PlaylistTab
 import io.github.aleksobm.vnmusic.tabs.PlaylistTabs
+import io.github.aleksobm.vnmusic.tabs.TabMovementConfig
 import io.github.aleksobm.vnmusic.tabs.loadTabs
 import io.github.aleksobm.vnmusic.tabs.saveTabs
 import io.github.aleksobm.vnmusic.track.Track
@@ -47,7 +48,6 @@ private data class DroppedMedia(
 )
 
 private val urlListFileExtensions = setOf("txt", "url", "m3u", "m3u8", "pls")
-
 private fun extractUrls(text: String): List<String> {
     val urlRegex = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
     return text
@@ -111,7 +111,7 @@ private fun extractDroppedMedia(event: DragAndDropEvent): DroppedMedia {
 }
 
 @Composable
-fun App() {
+fun App(tabMovementConfig: TabMovementConfig) {
     val audioState = rememberAudioPlayerLiveState()
 
     var tabs by remember { mutableStateOf<List<PlaylistTab>>(emptyList()) }
@@ -508,20 +508,20 @@ fun App() {
                     },
                     onTabMoved = { fromIndex, toIndex ->
                         if (fromIndex != toIndex) {
-                            tabs = tabs.toMutableList().also { updatedTabs ->
-                                val movedTab = updatedTabs.removeAt(fromIndex)
-                                updatedTabs.add(toIndex, movedTab)
+                            val activeTabId = tabs.getOrNull(activeTabIndex)?.id
+                            val updatedTabs = tabs.toMutableList().also { reorderedTabs ->
+                                val movedTab = reorderedTabs.removeAt(fromIndex)
+                                reorderedTabs.add(toIndex, movedTab)
                             }
-                            activeTabIndex = when {
-                                activeTabIndex == fromIndex -> toIndex
-                                fromIndex < activeTabIndex && toIndex >= activeTabIndex ->
-                                    activeTabIndex - 1
-                                fromIndex > activeTabIndex && toIndex <= activeTabIndex ->
-                                    activeTabIndex + 1
-                                else -> activeTabIndex
+                            tabs = updatedTabs
+                            // Preserve the selected tab by identity instead of its changing index.
+                            val newActiveIndex = updatedTabs.indexOfFirst { it.id == activeTabId }
+                            if (newActiveIndex >= 0) {
+                                activeTabIndex = newActiveIndex
                             }
                         }
-                    }
+                    },
+                        tabMovementConfig = tabMovementConfig
                 )
             } else {
                 Box(

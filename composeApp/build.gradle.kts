@@ -25,6 +25,7 @@ kotlin {
             implementation("io.github.kdroidfilter:composemediaplayer-audio:0.11.4")
             implementation("com.github.hypfvieh:dbus-java-core:5.1.1")
             implementation("com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.1.1")
+            implementation("org.yaml:snakeyaml:2.4")
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutinesSwing)
 

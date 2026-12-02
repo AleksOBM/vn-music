@@ -4,9 +4,11 @@ import io.github.aleksobm.vnmusic.track.Track
 import io.github.aleksobm.vnmusic.track.audioExtensions
 import io.github.aleksobm.vnmusic.track.loadTracksFromFolder
 import java.io.File
+import java.util.UUID
 
 data class PlaylistTab(
-    val id: String = System.currentTimeMillis().toString(), // Уникальный ID
+    // UUID prevents key collisions when tabs are created within the same millisecond.
+    val id: String = UUID.randomUUID().toString(),
     val title: String,
     val folderPath: String?, // Если это папка
     val filePath: String?,   // Если это одиночный файл

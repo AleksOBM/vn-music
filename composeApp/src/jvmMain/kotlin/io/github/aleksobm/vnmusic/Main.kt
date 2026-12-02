@@ -27,6 +27,8 @@ import io.github.aleksobm.vnmusic.linux.StatusNotifierService
 import io.github.aleksobm.vnmusic.linux.TrayController
 import io.github.aleksobm.vnmusic.linux.createTrayMenu
 import io.github.aleksobm.vnmusic.linux.showDismissiblePopup
+import io.github.aleksobm.vnmusic.tabs.ApplicationConfigLoader
+import io.github.aleksobm.vnmusic.tabs.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -282,12 +284,21 @@ private val windowsAwtConfigured = Unit.apply {
 }
 
 fun main() = application {
+    val applicationConfig = remember { ApplicationConfigLoader.load() }
     val windowState = rememberWindowState(
         width = 420.dp,
         height = 700.dp,
         position = WindowPosition(Alignment.Center)
     )
-    val useDarkTheme = remember { mutableStateOf(isSystemDarkTheme()) }
+    val useDarkTheme = remember(applicationConfig.themeMode) {
+        mutableStateOf(
+            when (applicationConfig.themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemDarkTheme()
+            }
+        )
+    }
     val windowRef = remember { mutableStateOf<java.awt.Window?>(null) }
     val trayReady = remember { mutableStateOf(false) }
     val closeScope = rememberCoroutineScope()
@@ -395,12 +406,14 @@ fun main() = application {
         windowRef.value = window
         window.minimumSize = Dimension(350, 500)
 
-        LaunchedEffect(Unit) {
+        if (applicationConfig.themeMode == ThemeMode.SYSTEM) {
+            LaunchedEffect(Unit) {
             while (true) {
                 useDarkTheme.value = withContext(Dispatchers.IO) {
                     isSystemDarkTheme()
                 }
                 delay(1_000.milliseconds)
+            }
             }
         }
 
@@ -409,7 +422,7 @@ fun main() = application {
             else lightColorScheme()
         ) {
             Surface(modifier = Modifier.fillMaxSize()) {
-                App()
+                App(tabMovementConfig = applicationConfig.tabMovement)
             }
         }
     }
