@@ -505,6 +505,22 @@ fun App() {
                         tabs = tabs.mapIndexed { i, tab ->
                             if (i == index) tab.copy(title = title) else tab
                         }
+                    },
+                    onTabMoved = { fromIndex, toIndex ->
+                        if (fromIndex != toIndex) {
+                            tabs = tabs.toMutableList().also { updatedTabs ->
+                                val movedTab = updatedTabs.removeAt(fromIndex)
+                                updatedTabs.add(toIndex, movedTab)
+                            }
+                            activeTabIndex = when {
+                                activeTabIndex == fromIndex -> toIndex
+                                fromIndex < activeTabIndex && toIndex >= activeTabIndex ->
+                                    activeTabIndex - 1
+                                fromIndex > activeTabIndex && toIndex <= activeTabIndex ->
+                                    activeTabIndex + 1
+                                else -> activeTabIndex
+                            }
+                        }
                     }
                 )
             } else {

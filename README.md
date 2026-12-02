@@ -9,6 +9,10 @@ can be added at once from multiline text or from `.txt`, `.url`, `.m3u`, `.m3u8`
 Drop media on the tabs area to create a playlist, or on the track list to add it to the active
 playlist. If a track is already in the playlist, VN Music selects it and scrolls it into view.
 When a stream cannot be played, VN Music shows a clear playback error instead of crashing.
+The tray icon uses the supplied PNG artwork without adding an extra border and trims only excess
+transparent padding so it remains visible at tray size.
+Tabs can be reordered by dragging them left or right with the left mouse button.
+Tabs use the standard Compose `PointerIcon.Hand` cursor.
 
 ## Acknowledgements
 

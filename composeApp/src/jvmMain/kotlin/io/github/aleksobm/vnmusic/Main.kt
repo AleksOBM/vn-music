@@ -81,37 +81,54 @@ private fun loadTrayImageResource(): BufferedImage {
     }
 }
 
-private fun addRoundedGrayBorder(image: BufferedImage) {
-    val graphics = image.createGraphics()
-    try {
-        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-        graphics.color = Color(128, 128, 128)
-        graphics.stroke = BasicStroke(2f)
-        val inset = 2
-        graphics.drawRoundRect(
-            inset,
-            inset,
-            image.width - inset * 2 - 1,
-            image.height - inset * 2 - 1,
-            image.width / 2,
-            image.height / 2
-        )
-    } finally {
-        graphics.dispose()
-    }
-}
-
 private fun prepareTrayImage(source: Image): BufferedImage {
-    if (source.getWidth(null) <= 0 || source.getHeight(null) <= 0) {
+    val sourceWidth = source.getWidth(null)
+    val sourceHeight = source.getHeight(null)
+    if (sourceWidth <= 0 || sourceHeight <= 0) {
         return createDefaultMusicTrayImage()
     }
+
+    val sourceImage = BufferedImage(sourceWidth, sourceHeight, BufferedImage.TYPE_INT_ARGB)
+    sourceImage.createGraphics().also { graphics ->
+        try {
+            graphics.drawImage(source, 0, 0, sourceWidth, sourceHeight, null)
+        } finally {
+            graphics.dispose()
+        }
+    }
+
+    var left = sourceWidth
+    var top = sourceHeight
+    var right = 0
+    var bottom = 0
+    for (y in 0 until sourceHeight) {
+        for (x in 0 until sourceWidth) {
+            if ((sourceImage.getRGB(x, y) ushr 24) > 16) {
+                left = minOf(left, x)
+                top = minOf(top, y)
+                right = maxOf(right, x + 1)
+                bottom = maxOf(bottom, y + 1)
+            }
+        }
+    }
+
+    if (left == sourceWidth || top == sourceHeight) {
+        return createDefaultMusicTrayImage()
+    }
+
+    // Keep a small transparent margin after removing the PNG's oversized padding.
+    val margin = 8
+    left = (left - margin).coerceAtLeast(0)
+    top = (top - margin).coerceAtLeast(0)
+    right = (right + margin).coerceAtMost(sourceWidth)
+    bottom = (bottom + margin).coerceAtMost(sourceHeight)
+    val croppedSource = sourceImage.getSubimage(left, top, right - left, bottom - top)
+
     val size = 64
     val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
     val graphics = image.createGraphics()
     try {
-        val contentWidth = size * 7 / 8
-        val horizontalPadding = (size - contentWidth) / 2
-        graphics.drawImage(source, horizontalPadding, 0, contentWidth, size, null)
+        graphics.drawImage(croppedSource, 2, 2, size - 4, size - 4, null)
     } finally {
         graphics.dispose()
     }
@@ -353,11 +370,9 @@ fun main() = application {
                     Size(64f, 64f)
                 )
             }
-            prepareTrayImage(source).also {
-                addRoundedGrayBorder(it)
-            }
+            prepareTrayImage(source)
         }.getOrElse {
-            createDefaultMusicTrayImage().also { addRoundedGrayBorder(it) }
+            createDefaultMusicTrayImage()
         }
     }
 
